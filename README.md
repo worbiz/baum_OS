@@ -1,0 +1,42 @@
+# OpenVault Media (Kotlin, Engine A)
+
+Offline GUI app (Desktop Compose / Android Compose) that drives a bundled `yt-dlp` engine (all yt-dlp-supported sites) and stores all media in an on-device encrypted vault.
+
+## Status
+- Gradle multi-module scaffold + core/vault/engine/transcode/metadata/export implemented.
+- `:vault:test` passes (hybrid PQ KEM, AEAD, signed index, vault roundtrip).
+
+## Architecture (Engine A)
+- `core-domain`: null-safe models/ports (`DownloadJob` 480-1280p MP4, `VaultStore`, `Transcoder`, etc.).
+- `engine-ytdlp`: wraps bundled `yt-dlp` (`--dump-single-json` / `--newline` progress), full site scope.
+- `vault`: encrypted local vault (no plaintext persisted). 
+- `media-transcode`: ffmpeg `mp3`/`ogg` (<=320kbps, 44.1kHz).
+- `metadata`: ffprobe/ffmpeg read/edit/strip.
+- `export`: export to file / Android MediaStore (`/Download`, `/Music`).
+- `app-desktop`, `app-android`: GUI.
+
+## Crypto (vault v1, hybrid)
+- KEM: **ML-KEM-1024 (FIPS 203, NIST L5) + X25519** (HKDF-SHA256 combined secret).
+- AEAD: **XChaCha20-Poly1305** (256-bit key, 24-byte nonce, HChaCha20 subkey), per-object/per-chunk DEK.
+- Manifest signature: **Dilithium5 (ML-DSA-87 security level, NIST L5)** over encrypted index (header versioned for FIPS 204 final encoding migration).
+- KDF: **Argon2id** (64MiB, t=3, p=1) -> KEK wrapping keys.
+- Note: ML-DSA is a signature scheme (not encryption); hybrid PQ+X25519 provides encryption confidentiality.
+
+## Build
+Requires JDK 21 + Gradle (or add wrapper). Android build requires Android SDK/NDK.
+```bash
+gradle :vault:test
+gradle :app-desktop:classes
+# desktop run (set bundled tool paths)
+YTDLP_PATH=/path/yt-dlp FFMPEG_DIR=/path/ffmpeg/bin FFMPEG_PATH=/path/ffmpeg gradle :app-desktop:run
+```
+
+## Packaging (offline, pinned deps)
+See `packaging/manifests/deps.env` and `packaging/scripts/`.
+Targets: Android APK (arm64-v8a, armeabi-v7a, x86_64), Linux (x86_64, i686 best-effort) `.deb/.rpm/.AppImage/.run`, Windows x64 `.exe/.msi`.
+Bundle pinned `yt-dlp` + Python runtime + ffmpeg/ffprobe (LGPL) + JRE/deno per arch; include `THIRD_PARTY_NOTICES`.
+
+## Security/limits
+- Engine A = full yt-dlp site support but depends on yt-dlp/ffmpeg binaries (version/pin for offline).
+- Temp decrypt for transcode/metadata uses local temp files deleted after use; harden with OS secure temp/pipe for strict no-plaintext-on-disk.
+- Linux i686 is best-effort depending on available JRE/ffmpeg/Python builds.

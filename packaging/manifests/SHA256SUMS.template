@@ -1,0 +1,35 @@
+# Fill with real SHA256 for every bundled artifact before release.
+# Format: <sha256>  <relative-path>
+# Verify: sha256sum -c packaging/manifests/SHA256SUMS
+
+# linux-x86_64
+<sha256>  packaging/bundles/linux-x86_64/bin/yt-dlp
+<sha256>  packaging/bundles/linux-x86_64/bin/ffmpeg
+<sha256>  packaging/bundles/linux-x86_64/bin/ffprobe
+<sha256>  packaging/bundles/linux-x86_64/bin/deno
+<sha256>  packaging/bundles/linux-x86_64/jre.tar.gz
+
+# linux-i686 (best-effort)
+<sha256>  packaging/bundles/linux-i686/bin/yt-dlp
+<sha256>  packaging/bundles/linux-i686/bin/ffmpeg
+<sha256>  packaging/bundles/linux-i686/bin/ffprobe
+<sha256>  packaging/bundles/linux-i686/bin/deno
+<sha256>  packaging/bundles/linux-i686/jre.tar.gz
+
+# windows-x64
+<sha256>  packaging/bundles/windows-x64/bin/yt-dlp.exe
+<sha256>  packaging/bundles/windows-x64/bin/ffmpeg.exe
+<sha256>  packaging/bundles/windows-x64/bin/ffprobe.exe
+<sha256>  packaging/bundles/windows-x64/bin/deno.exe
+<sha256>  packaging/bundles/windows-x64/jre.zip
+
+# android ABIs
+<sha256>  packaging/bundles/android/arm64-v8a/libffmpeg.so
+<sha256>  packaging/bundles/android/arm64-v8a/libffprobe.so
+<sha256>  packaging/bundles/android/arm64-v8a/libytdlp.so
+<sha256>  packaging/bundles/android/armeabi-v7a/libffmpeg.so
+<sha256>  packaging/bundles/android/armeabi-v7a/libffprobe.so
+<sha256>  packaging/bundles/android/armeabi-v7a/libytdlp.so
+<sha256>  packaging/bundles/android/x86_64/libffmpeg.so
+<sha256>  packaging/bundles/android/x86_64/libffprobe.so
+<sha256>  packaging/bundles/android/x86_64/libytdlp.so
