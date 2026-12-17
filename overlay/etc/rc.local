@@ -1,0 +1,72 @@
+#!/bin/ksh
+
+PATH="/sbin:/usr/sbin:/bin:/usr/bin:/usr/X11R6/bin:/usr/local/sbin:/usr/local/bin:${PATH:-}"
+
+if command -v pfctl >/dev/null 2>&1; then
+	pfctl -f /etc/pf.conf >/dev/null 2>&1 || true
+	pfctl -e >/dev/null 2>&1 || true
+fi
+
+mount_mfs -s 524288 swap /var
+mtree -qdef /etc/mtree/BSD.var.dist -p /var >/dev/null 2>&1 || true
+mkdir -p /var/empty /var/run /var/db /var/log /var/spool /var/tmp
+chmod 755 /var/empty
+chmod 1777 /var/tmp
+
+if [ -d /usr/local/share/amnesic/pkgdb ]; then
+	mkdir -p /var/db
+	cp -Rp /usr/local/share/amnesic/pkgdb /var/db/pkg
+fi
+
+mkdir -p /var/db/tor /var/log/tor /var/db/i2pd /var/log/i2pd /var/db/xenodm
+chown _tor:_tor /var/db/tor /var/log/tor 2>/dev/null || true
+chown _i2pd:_i2pd /var/db/i2pd /var/log/i2pd 2>/dev/null || true
+
+mount_mfs -s 524288 swap /tmp
+chmod 1777 /tmp
+
+mount_mfs -s 524288 swap /home
+mkdir -p /home/anon
+cp -a /etc/skel/. /home/anon/
+chown -R anon:anon /home/anon
+chmod 700 /home/anon/.gnupg 2>/dev/null || true
+
+mount_mfs -s 65536 swap /root
+chmod 700 /root
+
+for _d in $(bioctl softraid0 2>/dev/null | awk '/CRYPTO/ {print $NF}'); do
+	case "$_d" in
+	sd*) ;;
+	*) continue ;;
+	esac
+	if mount "/dev/${_d}a" /persist 2>/dev/null; then
+		mkdir -p /persist/keys /persist/mail /persist/browser /persist/net /persist/messenger
+		chmod 700 /persist/keys /persist/mail /persist/browser
+		break
+	fi
+done
+
+for _if in $(ifconfig -l); do
+	case "$_if" in
+	lo*|enc*|pflog*|pfsync*|bridge*|vlan*|carp*|wg*) continue ;;
+	esac
+	ifconfig "$_if" up >/dev/null 2>&1 || true
+	ifconfig "$_if" inet autoconf >/dev/null 2>&1 || true
+done
+mkdir -p /var/db/dhcpleased
+for _d in /sbin/dhcpleased /usr/sbin/dhcpleased; do
+	if [ -x "$_d" ]; then
+		"$_d" >/dev/null 2>&1 &
+		break
+	fi
+done
+
+for _svc in tor i2pd kubo lokinet headscale frpc; do
+	if [ -x "/etc/rc.d/${_svc}" ]; then
+		/etc/rc.d/${_svc} start >/dev/null 2>&1 || true
+	fi
+done
+
+if [ -x /usr/X11R6/bin/xenodm ]; then
+	/usr/X11R6/bin/xenodm -config /etc/X11/xenodm/xenodm-config >/dev/null 2>&1 &
+fi
