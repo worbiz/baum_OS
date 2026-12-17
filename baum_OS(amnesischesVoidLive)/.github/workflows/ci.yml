@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  script:
+    name: Shell script (syntax + shellcheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Hard gate: the build script must at least parse. This is deterministic
+      # and was verified locally before the workflow was added.
+      - name: bash -n (syntax gate)
+        run: |
+          set -euo pipefail
+          files="$(git ls-files '*.sh')"
+          if [ -z "$files" ]; then
+            echo "No shell scripts tracked - nothing to check."
+            exit 0
+          fi
+          for f in $files; do
+            echo "::group::bash -n $f"
+            bash -n "$f"
+            echo "::endgroup::"
+          done
+
+      # Advisory only: shellcheck findings must not block the ISO build, they
+      # are surfaced in the job log for follow-up.
+      - name: shellcheck (advisory)
+        continue-on-error: true
+        run: shellcheck -S warning $(git ls-files '*.sh')

@@ -1,0 +1,19 @@
+# Build-Ausgabe von build-voidamnesic.sh
+voidamnesic-build/
+*.iso
+
+# Betriebssystem / Editor
+.DS_Store
+*.swp
+*~
+
+# Logs
+*.log
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+*.iml
